@@ -144,7 +144,7 @@ module.exports = async function ({ log, resources, options, middlewareUtil }) {
 				config.debug && log.info(`Starting "@ui5/ts-interface-generator" in watch mode...`);
 				main({
 					watch: true,
-					loglevel: config.debug ? log.constructor.getLevel() : "error",
+					loglevel: config.debug ? log.constructor.getLevel() : "warn",
 					config: config.tsConfigFile,
 					jsdoc: config.generateTsInterfacesJsDoc
 				});

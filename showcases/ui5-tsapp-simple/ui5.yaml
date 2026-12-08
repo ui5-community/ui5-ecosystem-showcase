@@ -15,7 +15,7 @@ builder:
     - name: ui5-tooling-transpile-task
       afterTask: replaceVersion
       configuration:
-        debug: true
+        #debug: true
         altTsConfig: ./tsconfig-build.json
         omitSourceMaps: true
         generateDts: true
@@ -26,8 +26,8 @@ server:
     - name: ui5-tooling-transpile-middleware
       afterMiddleware: compression
       configuration:
-        debug: true
+        #debug: true
     - name: ui5-middleware-livereload
       afterMiddleware: compression
       configuration:
-        debug: true
+        #debug: true
