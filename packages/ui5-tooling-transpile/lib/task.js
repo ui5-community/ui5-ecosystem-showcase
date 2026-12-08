@@ -60,7 +60,7 @@ module.exports = async function ({ log, workspace /*, dependencies*/, taskUtil, 
 				// run the interface generator
 				config.debug && log.info(`Executing "@ui5/ts-interface-generator"...`);
 				main({
-					loglevel: config.debug ? log.constructor.getLevel() : "error",
+					loglevel: config.debug ? log.constructor.getLevel() : "warn",
 					config: config.tsConfigFile,
 					jsdoc: config.generateTsInterfacesJsDoc
 				});
