@@ -1,20 +1,24 @@
 /**
  * Rollup plugin: layered Node-builtin polyfill resolver.
  *
- * Wraps `rollup-plugin-polyfill-node` with a four-layer resolution chain
+ * Wraps `rollup-plugin-polyfill-node` with a five-layer resolution chain
  * for `node:<x>` / bare-builtin imports:
  *
  *  1. Per-project escape hatch: `<cwd>/_polyfill-overrides_/<module>.js` is
  *     loaded verbatim if present. Use this for app-specific overrides
  *     that should not become workspace defaults.
- *  2. Centralized augmentation: `POLYFILL_AUGMENTATIONS[<module>]` is
+ *  2. Centralized replacement: `POLYFILL_REPLACEMENTS[<module>]` is used
+ *     instead of the upstream polyfill. Use this for built-ins whose
+ *     upstream polyfill is broken (e.g. `https`, which upstream is just a
+ *     copy of `http` and therefore does not enforce the `https:` protocol).
+ *  3. Centralized augmentation: `POLYFILL_AUGMENTATIONS[<module>]` is
  *     appended to the upstream polyfill source. Use this for small,
  *     workspace-wide patches (e.g. surfacing browser globals like
  *     `TextEncoder` / `TextDecoder` that the upstream `util` polyfill is
  *     missing). Tree-shaking removes the appended exports if nothing
  *     imports them by name, so registering augmentations is safe.
- *  3. Upstream `rollup-plugin-polyfill-node` polyfill set.
- *  4. Empty-module fallback (`?polyfill-node-ignore`) so unsupported
+ *  4. Upstream `rollup-plugin-polyfill-node` polyfill set.
+ *  5. Empty-module fallback (`?polyfill-node-ignore`) so unsupported
  *     builtins do not fail the bundle.
  *
  * The plugin also ships a companion {@link module.exports.inject} factory
@@ -67,6 +71,40 @@ export const TextDecoder = globalThis.TextDecoder;
 `,
 };
 
+// Replacements that are used instead of the upstream rollup-plugin-polyfill-node
+// polyfill for a given Node built-in. Used when the upstream polyfill is not
+// just incomplete (see augmentations above) but behaves wrongly.
+//
+// Each entry is keyed by built-in module name and contains an ESM source
+// which may import other built-ins (they are resolved by this plugin again).
+const POLYFILL_REPLACEMENTS = {
+	// rollup-plugin-polyfill-node's `https.js` is identical to its `http.js`:
+	// requests without an explicit `protocol` use a protocol-relative URL and
+	// therefore inherit the protocol of the page. An app served via http://
+	// (e.g. the local development server) calling `https.request({ hostname })`
+	// would issue an http:// request, which typically fails due to redirects
+	// without CORS headers. Default the protocol to `https:` like Node.js does.
+	https: `
+import http from "http";
+import { parse } from "url";
+export * from "http";
+export function request(options, callback) {
+	if (typeof options === "string") {
+		options = parse(options);
+	} else if (options instanceof URL) {
+		options = parse(options.href);
+	}
+	return http.request(Object.assign({ protocol: "https:" }, options), callback);
+}
+export function get(options, callback) {
+	const req = request(options, callback);
+	req.end();
+	return req;
+}
+export default Object.assign({}, http, { request, get });
+`,
+};
+
 const isBuiltInModule = function isBuiltInModule(module, entryPoints) {
 	try {
 		const isEntryPoint = entryPoints?.includes(module);
@@ -87,7 +125,7 @@ module.exports = function nodePolyfillsOverride({ log, cwd, moduleNames } = {}) 
 		resolveId: function (importee, importer, options) {
 			if (isBuiltInModule(importee, moduleNames)) {
 				const builtInModule = importee.startsWith("node:") ? importee.substr("node:".length) : importee;
-				if (existsSync(join(overridesDir, `${builtInModule}.js`))) {
+				if (existsSync(join(overridesDir, `${builtInModule}.js`)) || POLYFILL_REPLACEMENTS[builtInModule]) {
 					return { id: `${PREFIX}${builtInModule}.js`, moduleSideEffects: false };
 				}
 				const resolvedId = resolveId.call(this, builtInModule, importer, options);
@@ -101,15 +139,17 @@ module.exports = function nodePolyfillsOverride({ log, cwd, moduleNames } = {}) 
 		load: function (importee) {
 			if (importee.startsWith(PREFIX)) {
 				const builtInModule = importee.substr(PREFIX_LENGTH);
+				// The match key is the module name without the trailing `.js`.
+				const moduleKey = builtInModule.replace(/\.js$/, "");
 				let content;
 				if (existsSync(join(overridesDir, `${builtInModule}`))) {
 					content = readFileSync(join(overridesDir, `${builtInModule}`), { encoding: "utf8" });
+				} else if (POLYFILL_REPLACEMENTS[moduleKey]) {
+					content = POLYFILL_REPLACEMENTS[moduleKey];
 				} else {
 					content = load.apply(this, arguments);
 					// Append any augmentations registered for this built-in
-					// (e.g. TextEncoder/TextDecoder for `util`). The match key
-					// is the module name without the trailing `.js`.
-					const moduleKey = builtInModule.replace(/\.js$/, "");
+					// (e.g. TextEncoder/TextDecoder for `util`).
 					const augmentation = POLYFILL_AUGMENTATIONS[moduleKey];
 					if (augmentation && typeof content === "string") {
 						content += augmentation;
