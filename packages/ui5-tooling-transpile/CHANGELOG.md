@@ -1,5 +1,11 @@
 # Change Log
 
+## 3.14.2
+
+### Patch Changes
+
+- [#1514](https://github.com/ui5-community/ui5-ecosystem-showcase/pull/1514) [`ff19c79`](https://github.com/ui5-community/ui5-ecosystem-showcase/commit/ff19c79eb12aecf7bc8b161c68486f65bd563e8d) Thanks [@petermuessig](https://github.com/petermuessig)! - Show ts-interface-generator warnings about declarations required in TypeScript control classes during builds and development without enabling debug logging.
+
 ## 3.14.1
 
 ### Patch Changes
