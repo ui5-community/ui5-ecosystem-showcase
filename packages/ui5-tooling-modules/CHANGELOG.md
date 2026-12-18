@@ -1,5 +1,11 @@
 # Change Log
 
+## 3.43.3
+
+### Patch Changes
+
+- [#1518](https://github.com/ui5-community/ui5-ecosystem-showcase/pull/1518) [`7e1223f`](https://github.com/ui5-community/ui5-ecosystem-showcase/commit/7e1223f8d5cc7ae4f4f9cc268063229e64a73986) Thanks [@akudev](https://github.com/akudev)! - Default the protocol of the `https` polyfill to `https:`. The upstream polyfill of `rollup-plugin-polyfill-node` is identical to the `http` polyfill and used protocol-relative URLs, so e.g. `https.get({ host })` issued `http://` requests when the app was served via `http://` (like the local development server). A project-specific `_polyfill-overrides_/https.js` still takes precedence.
+
 ## 3.43.2
 
 ### Patch Changes
