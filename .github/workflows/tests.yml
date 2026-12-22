@@ -110,6 +110,7 @@ jobs:
       matrix:
         node-version: [22]
         package:
+          - cds-plugin-ui5
           - ui5-middleware-approuter
           - ui5-middleware-simpleproxy
           - ui5-task-cachebuster
