@@ -55,6 +55,7 @@ if (!skip) {
 	const createPatchedRouter = require("./lib/createPatchedRouter");
 	const applyUI5Middleware = require("./lib/applyUI5Middleware");
 	const rewriteHTML = require("./lib/rewriteHTML");
+	const rewriteWelcomePage = require("./lib/rewriteWelcomePage");
 
 	// identify whether the execution should be skipped
 	if (process.env["ui5-middleware-cap"]) {
@@ -219,56 +220,7 @@ if (!skip) {
 							req,
 							res,
 							() => true,
-							(doc) => {
-								// the first <ul> element contains the links to the
-								// application pages which is fully under control of
-								// our plugin now and we keep all links to static
-								// pages to ensure coop with classic apps
-								const head = doc.getElementsByTagName("head")?.[0];
-								head?.insertAdjacentHTML(
-									"beforeend",
-									`<style>
-								a.ui5:after {
-									content: "UI5";
-									font-weight: bold;
-									font-size: 0.5rem;
-									vertical-align: super;
-									margin: 0.25rem;
-									color: #1873B4;
-								}
-								@media (prefers-color-scheme: dark) {
-									a.ui5:after {
-										color: #FF5A37;
-									}
-								}
-								#webapps {
-									display: block !important;
-								}
-								</style>`,
-								);
-								const ul = doc.getElementsByTagName("ul")?.[0];
-								if (ul) {
-									const newLis = [];
-									const lis = ul.getElementsByTagName("li");
-									lis?.forEach((li) => {
-										const appDir = li.firstChild?.text?.split("/")?.[1];
-										if (localApps.has(appDir)) {
-											newLis.push(li.toString());
-										}
-									});
-									newLis.push(
-										...links.sort().map((link) => {
-											// we remove the query parameters from the link text
-											const linkText = link.indexOf("?") === -1 ? link : link.substr(0, link.indexOf("?"));
-											// renders a UI5 link ;-)
-											return `<li><a class="ui5" href="${link}">${linkText}</a></li>`;
-										}),
-									);
-									ul.innerHTML = newLis.join("\n");
-								} else {
-									LOG.warn(`Failed to inject application links into CDS index page!`);
-								}
-							},
+							(doc) => rewriteWelcomePage(doc, { links, localApps, LOG }),
 						);
 						next();
 					});
