@@ -1,5 +1,11 @@
 # Change Log
 
+## 0.17.6
+
+### Patch Changes
+
+- [#1524](https://github.com/ui5-community/ui5-ecosystem-showcase/pull/1524) [`56654d0`](https://github.com/ui5-community/ui5-ecosystem-showcase/commit/56654d0257e4d958cd27417f7618a64c8d76b755) Thanks [@petermuessig](https://github.com/petermuessig)! - Preserve the client-side web application template on CAP 10.2 welcome pages and add discovered UI5 links to its application data so that classic links such as `/flp.html` remain visible. Keep the server-rendered rewrite behavior for older CAP versions.
+
 ## 0.17.5
 
 ### Patch Changes
